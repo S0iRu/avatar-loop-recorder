@@ -17,6 +17,7 @@ namespace S0iRu.AvatarLoopRecorder
             public Transform Shoulder, Upper, Lower, Hand;
             public Transform[][] Fingers; // 人差し指〜小指
             public Vector3 PalmLocal;     // 手のひらの向き（手のローカル座標）
+            public Vector3 FingerLocal;   // 指先の向き（手のローカル座標）
             public float Side;            // 右=+1、左=-1
         }
 
@@ -67,6 +68,9 @@ namespace S0iRu.AvatarLoopRecorder
                 Vector3 palm = Vector3.ProjectOnPlane(-_root.up, dir);
                 if (palm.magnitude < 0.35f) palm = Vector3.ProjectOnPlane(-_root.right * arm.Side, dir);
                 arm.PalmLocal = Quaternion.Inverse(arm.Hand.rotation) * palm.normalized;
+                Transform middle = arm.Fingers[1][0];
+                Vector3 fingers = middle != null ? middle.position - arm.Hand.position : dir;
+                arm.FingerLocal = Quaternion.Inverse(arm.Hand.rotation) * fingers.normalized;
             }
             return arm;
         }
@@ -137,13 +141,14 @@ namespace S0iRu.AvatarLoopRecorder
                 }
                 case MotionKind.Waiting:
                 {
-                    // 胸の前で手を寄せ、首をかしげて返事を待つ
+                    // 胸の前で手のひらを合わせ、首をかしげて返事を待つ
                     float tilt = Wave(phase, loopSeconds, 8f, 0f);
                     HeadTurn(-3f + 1.2f * breath, 2f * drift, 8f * tilt);
                     foreach (Arm arm in new[] { _right, _left })
                     {
-                        PoseArm(arm, Dir(0.20f, -0.93f, 0.30f + 0.01f * breath, arm.Side), Dir(-0.60f, 0.50f + 0.02f * breath, 0.62f, arm.Side));
-                        for (int f = 0; f < 4; f++) Curl(arm, f, 30f + 4f * f, 38f + 3f * f, 20f);
+                        PlaceHand(arm, 0.055f, -0.30f + 0.012f * breath, 0.56f, Dir(0.45f, -1f, -0.1f, arm.Side));
+                        OrientHand(arm, Dir(-0.06f, 0.90f, 0.42f, arm.Side), Dir(-1f, 0f, 0f, arm.Side));
+                        for (int f = 0; f < 4; f++) Curl(arm, f, 3f, 5f, 3f);
                     }
                     break;
                 }
@@ -177,8 +182,42 @@ namespace S0iRu.AvatarLoopRecorder
         void PoseTypingArm(Arm arm, float phase, float loopSeconds, float offset)
         {
             float tap = Wave(phase, loopSeconds, 0.8f, offset);
-            PoseArm(arm, Dir(0.28f, -0.85f, 0.44f, arm.Side), Dir(-0.16f, 0.46f + 0.10f * tap, 0.80f, arm.Side));
-            for (int f = 0; f < 4; f++) Curl(arm, f, 16f + 9f * Wave(phase, loopSeconds, 0.8f, offset + 0.25f * f), 24f, 14f);
+            PlaceHand(arm, 0.19f, -0.10f + 0.03f * tap, 0.60f, Dir(0.55f, -1f, -0.2f, arm.Side));
+            // 手のひらを下に向け、指先を少し下げる
+            OrientHand(arm, Dir(-0.15f, -0.62f + 0.12f * tap, 0.80f, arm.Side), -_root.up);
+            for (int f = 0; f < 4; f++) Curl(arm, f, 14f + 9f * Wave(phase, loopSeconds, 0.8f, offset + 0.25f * f), 22f, 12f);
+        }
+
+        /// <summary>
+        /// 手首を、両肩の真ん中から見た位置（外側・上・前）に置く。長さは腕の長さに対する割合なので、
+        /// 体型が違っても左右の手の間隔が保たれる。elbowはひじを逃がす向き。
+        /// </summary>
+        void PlaceHand(Arm arm, float outward, float up, float forward, Vector3 elbow)
+        {
+            if (arm.Upper == null || arm.Lower == null || arm.Hand == null) return;
+            Vector3 from = arm.Upper.position;
+            Arm other = arm == _right ? _left : _right;
+            Vector3 center = other.Upper != null ? (from + other.Upper.position) * 0.5f : from - _root.right * Vector3.Dot(from - _root.position, _root.right);
+            float a = Vector3.Distance(from, arm.Lower.position), b = Vector3.Distance(arm.Lower.position, arm.Hand.position), length = a + b;
+            if (a < 1e-5f || b < 1e-5f) return;
+            Vector3 to = center + (_root.right * (outward * arm.Side) + _root.up * up + _root.forward * forward) * length - from;
+            float d = Mathf.Clamp(to.magnitude, Mathf.Abs(a - b) + length * 0.01f, length * 0.995f);
+            Vector3 n = to.normalized, pole = Vector3.ProjectOnPlane(elbow, n).normalized;
+            float cos = Mathf.Clamp((a * a + d * d - b * b) / (2f * a * d), -1f, 1f);
+            Aim(arm.Upper, arm.Lower, n * cos + pole * Mathf.Sqrt(1f - cos * cos));
+            Aim(arm.Lower, arm.Hand, from + n * d - arm.Lower.position);
+        }
+
+        /// <summary>指先と手のひらの向きを決める。手首だけがねじれないよう、ひねりの半分は前腕で受ける。</summary>
+        static void OrientHand(Arm arm, Vector3 fingers, Vector3 palm)
+        {
+            if (arm.Lower == null || arm.Hand == null) return;
+            Quaternion target = Quaternion.LookRotation(fingers, palm) * Quaternion.Inverse(Quaternion.LookRotation(arm.FingerLocal, arm.PalmLocal));
+            Quaternion delta = target * Quaternion.Inverse(arm.Hand.rotation);
+            Vector3 axis = (arm.Hand.position - arm.Lower.position).normalized;
+            float twist = 2f * Mathf.Atan2(delta.x * axis.x + delta.y * axis.y + delta.z * axis.z, delta.w) * Mathf.Rad2Deg;
+            Rotate(arm.Lower, axis, Mathf.DeltaAngle(0f, twist) * 0.5f);
+            arm.Hand.rotation = target;
         }
 
         static void PoseArm(Arm arm, Vector3 upperDir, Vector3 lowerDir)
