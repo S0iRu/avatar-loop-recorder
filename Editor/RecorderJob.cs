@@ -30,6 +30,8 @@ namespace S0iRu.AvatarLoopRecorder
     [Serializable]
     internal sealed class RecorderJob
     {
+        public const float DefaultMouthRate = 5f;
+
         public string scenePath;
         public string[] avatarNames;   // シーン直下からアバターまでの名前
         public int[] avatarNths;       // 同じ名前が並ぶときの何番目か
@@ -37,6 +39,7 @@ namespace S0iRu.AvatarLoopRecorder
         public int width = 960, height = 960, fps = 30;
         public float seconds = 8f;
         public float yaw;
+        public float mouthRate = DefaultMouthRate;
         public bool savePng;
         public string outputFolder;
         public List<RecorderRow> rows = new List<RecorderRow>();

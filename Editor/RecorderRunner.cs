@@ -405,7 +405,7 @@ namespace S0iRu.AvatarLoopRecorder
             _loopFrames = Mathf.Max(_job.fps, Mathf.RoundToInt(wanted * _job.fps));
             _loopSeconds = _loopFrames / (float)_job.fps;
             _clipSpeed = wanted / _loopSeconds; // コマ数に合わせたごくわずかな調整
-            _face = new FaceTimeline(_loopSeconds, 100 + index);
+            _face = new FaceTimeline(_loopSeconds, 100 + index, _job.mouthRate);
 
             _status((_stage == Stage.Record ? "撮影中：" : "大きさを確認中：") + _row.fileName + "（" + (index + 1) + "/" + _rows.Count + "）");
             if (_stage != Stage.Record) return;

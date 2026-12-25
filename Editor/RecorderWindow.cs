@@ -15,14 +15,15 @@ namespace S0iRu.AvatarLoopRecorder
             public AnimationClip clip;
         }
 
-        static readonly string[] KindLabels = { "待機", "考え中", "返事中" };
+        static readonly string[] KindLabels = { "待機", "考え中", "返事中", "聞いている", "作業中", "確認待ち" };
         const string FolderKey = "S0iRu.AvatarLoopRecorder.OutputFolder";
 
         [SerializeField] GameObject avatar;
         [SerializeField] List<Item> items;
         [SerializeField] Framing range = Framing.バストアップ;
         [SerializeField] int sizeX = 960, sizeY = 960, fps = 30;
-        [SerializeField] float seconds = 8f, yaw;
+        [SerializeField] float seconds = 8f, yaw, mouthRate = RecorderJob.DefaultMouthRate;
+        [SerializeField] bool hasNewKinds; // 前の版から開いたままの画面にも、増えた行を足すための目印
         [SerializeField] bool savePng, showDetails;
         string _folder;
         Vector2 _scroll;
@@ -38,6 +39,13 @@ namespace S0iRu.AvatarLoopRecorder
                 NewItem("thinking", MotionKind.Thinking, false),
                 NewItem("talking", MotionKind.Talking, true),
             };
+            if (!hasNewKinds)
+            {
+                AddMissing("listening", MotionKind.Listening);
+                AddMissing("working", MotionKind.Working);
+                AddMissing("waiting", MotionKind.Waiting);
+                hasNewKinds = true;
+            }
             if (avatar == null) avatar = GuessAvatar();
             _folder = EditorPrefs.GetString(FolderKey, DefaultFolder);
         }
@@ -56,6 +64,12 @@ namespace S0iRu.AvatarLoopRecorder
         /// <summary>写す範囲に合う動画の大きさ。どれも画素数はほぼ同じ。</summary>
         static Vector2Int SizeFor(Framing f)
             => f == Framing.全身 ? new Vector2Int(720, 1280) : f == Framing.上半身 ? new Vector2Int(816, 1088) : new Vector2Int(960, 960);
+
+        void AddMissing(string name, MotionKind kind)
+        {
+            if (!items.Exists(i => i.row.kind == kind || string.Equals(i.row.fileName, name, StringComparison.OrdinalIgnoreCase)))
+                items.Add(NewItem(name, kind, false));
+        }
 
         static Item NewItem(string name, MotionKind kind, bool mouth)
             => new Item { row = new RecorderRow { fileName = name, kind = kind, mouth = mouth } };
@@ -100,6 +114,7 @@ namespace S0iRu.AvatarLoopRecorder
                     sizeY = EditorGUILayout.IntSlider("縦（px）", sizeY, 128, 2160) / 2 * 2;
                     fps = EditorGUILayout.IntPopup("fps", fps, new[] { "24", "30", "60" }, new[] { 24, 30, 60 });
                     seconds = EditorGUILayout.Slider("長さの目安（秒）", seconds, 3f, 30f);
+                    mouthRate = EditorGUILayout.Slider(new GUIContent("口パクの速さ（回/秒）", "1秒に口を開け閉めする回数。小さいほどゆっくり"), mouthRate, 1.5f, 10f);
                     yaw = EditorGUILayout.Slider("カメラの向き（度）", yaw, -90f, 90f);
                     savePng = EditorGUILayout.Toggle("連番PNGも残す", savePng);
                 }
@@ -167,7 +182,7 @@ namespace S0iRu.AvatarLoopRecorder
                     r.enabled = EditorGUILayout.Toggle(r.enabled, GUILayout.Width(16));
                     r.fileName = EditorGUILayout.TextField(r.fileName, GUILayout.Width(100));
                     using (new EditorGUI.DisabledScope(item.clip != null))
-                        r.kind = (MotionKind)EditorGUILayout.Popup((int)r.kind, KindLabels, GUILayout.Width(70));
+                        r.kind = (MotionKind)EditorGUILayout.Popup((int)r.kind, KindLabels, GUILayout.Width(78));
                     Rect field = EditorGUILayout.GetControlRect(false, EditorGUIUtility.singleLineHeight, GUILayout.MinWidth(60));
                     item.clip = (AnimationClip)EditorGUI.ObjectField(field, item.clip, typeof(AnimationClip), false);
                     // 空の欄は「None」と出て、入れないと撮れないように見える
@@ -213,7 +228,7 @@ namespace S0iRu.AvatarLoopRecorder
             string safe = string.Join("_", avatar.name.Split(Path.GetInvalidFileNameChars())).Trim(' ', '.');
             var job = new RecorderJob
             {
-                framing = range, width = sizeX, height = sizeY, fps = fps, seconds = seconds, yaw = yaw, savePng = savePng,
+                framing = range, width = sizeX, height = sizeY, fps = fps, seconds = seconds, yaw = yaw, mouthRate = mouthRate, savePng = savePng,
                 outputFolder = Path.Combine(Path.GetFullPath(_folder), safe + "_" + DateTime.Now.ToString("yyyyMMdd_HHmmss")),
             };
             job.SetAvatar(avatar);

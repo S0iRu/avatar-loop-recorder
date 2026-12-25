@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace S0iRu.AvatarLoopRecorder
 {
-    internal enum MotionKind { Idle, Thinking, Talking }
+    internal enum MotionKind { Idle, Thinking, Talking, Listening, Working, Waiting }
 
     /// <summary>
     /// クリップなしで使える内蔵モーション。
@@ -116,6 +116,37 @@ namespace S0iRu.AvatarLoopRecorder
                     for (int f = 0; f < 4; f++) Curl(_right, f, 10f + 3f * f, 14f + 3f * f, 8f);
                     break;
                 }
+                case MotionKind.Listening:
+                {
+                    // 少し前に乗り出して首をかしげ、ときどきうなずく
+                    float nod = Mathf.Pow(0.5f + 0.5f * Wave(phase, loopSeconds, 2.7f, 0f), 4f);
+                    Turn(HumanBodyBones.Spine, 3.5f, 0f, 0f);
+                    HeadTurn(-3f + 8f * nod, -3f + 1.5f * drift, 7f + 2f * sway);
+                    PoseRestArm(_left, sway, breath);
+                    PoseRestArm(_right, sway, breath);
+                    break;
+                }
+                case MotionKind.Working:
+                {
+                    // 手元を見ながら、両手で打ち込む
+                    float scan = Wave(phase, loopSeconds, 4f, 0.1f);
+                    HeadTurn(13f + 1.5f * Wave(phase, loopSeconds, 2f, 0.3f), 8f * scan, 1.5f * sway);
+                    PoseTypingArm(_right, phase, loopSeconds, 0f);
+                    PoseTypingArm(_left, phase, loopSeconds, 0.5f);
+                    break;
+                }
+                case MotionKind.Waiting:
+                {
+                    // 胸の前で手を寄せ、首をかしげて返事を待つ
+                    float tilt = Wave(phase, loopSeconds, 8f, 0f);
+                    HeadTurn(-3f + 1.2f * breath, 2f * drift, 8f * tilt);
+                    foreach (Arm arm in new[] { _right, _left })
+                    {
+                        PoseArm(arm, Dir(0.20f, -0.93f, 0.30f + 0.01f * breath, arm.Side), Dir(-0.60f, 0.50f + 0.02f * breath, 0.62f, arm.Side));
+                        for (int f = 0; f < 4; f++) Curl(arm, f, 30f + 4f * f, 38f + 3f * f, 20f);
+                    }
+                    break;
+                }
                 default:
                     HeadTurn(0.8f * breath, -0.6f * drift + 2.2f * Wave(phase, loopSeconds, 8f, 0.6f), -1.0f * sway);
                     PoseRestArm(_left, sway, breath);
@@ -141,6 +172,13 @@ namespace S0iRu.AvatarLoopRecorder
                 Dir(0.21f + 0.012f * breath, -1f, -0.02f + 0.015f * sway, arm.Side),
                 Dir(0.07f + 0.010f * breath, -1f, 0.19f + 0.025f * sway, arm.Side));
             for (int f = 0; f < 4; f++) Curl(arm, f, 14f + 4f * f, 20f + 3f * f, 12f);
+        }
+
+        void PoseTypingArm(Arm arm, float phase, float loopSeconds, float offset)
+        {
+            float tap = Wave(phase, loopSeconds, 0.8f, offset);
+            PoseArm(arm, Dir(0.28f, -0.85f, 0.44f, arm.Side), Dir(-0.16f, 0.46f + 0.10f * tap, 0.80f, arm.Side));
+            for (int f = 0; f < 4; f++) Curl(arm, f, 16f + 9f * Wave(phase, loopSeconds, 0.8f, offset + 0.25f * f), 24f, 14f);
         }
 
         static void PoseArm(Arm arm, Vector3 upperDir, Vector3 lowerDir)
@@ -203,14 +241,15 @@ namespace S0iRu.AvatarLoopRecorder
         /// <summary>口の形の数（あ・え・い・お・う）。</summary>
         public const int Vowels = 5;
 
-        public FaceTimeline(float loopSeconds, int seed)
+        /// <param name="mouthRate">口を開け閉めする回数（1秒あたり）。</param>
+        public FaceTimeline(float loopSeconds, int seed, float mouthRate)
         {
             _loop = loopSeconds;
             var rng = new System.Random(seed);
             for (float t = 0.8f + (float)rng.NextDouble(); t < loopSeconds - 0.5f; t += 2.4f + 2.6f * (float)rng.NextDouble())
                 _blinks.Add(t);
 
-            int n = Mathf.Max(1, Mathf.RoundToInt(loopSeconds * 6.5f));
+            int n = Mathf.Max(1, Mathf.RoundToInt(loopSeconds * mouthRate));
             _mouth = new int[n];
             _amount = new float[n];
             int untilPause = 5 + rng.Next(7);
