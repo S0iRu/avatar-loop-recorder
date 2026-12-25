@@ -1,7 +1,7 @@
 # Avatar Loop Recorder
 
 シーンに置いたアバターを、今のシェーダーのまま、背景が透明なループ動画（WebM）にする Unity エディター拡張です。
-待機・考え中・返事中・聞いている・作業中・確認待ちの動きが入っているので、モーションを用意しなくても撮れます。
+待機・考え中・返事中・聞いている・作業中・確認待ち・手を振る・喜ぶ・しょんぼり・うとうとの動きが入っているので、モーションを用意しなくても撮れます。
 
 > ベータ版です。先にプロジェクトのバックアップを取ってから使ってください。
 
@@ -27,7 +27,7 @@ https://s0iru.github.io/vpm-repos/index.json
 再生モードに入って動画を撮り、終わると元に戻って保存先のフォルダーが開きます。
 シーンにアバターが何体並んでいても、処理して撮るのは指定した 1 体だけです。
 
-動画は「保存先」に選んだフォルダーの中の `アバター名_日時` に入ります（`idle.webm`、`thinking.webm`、`talking.webm`、`listening.webm`、`working.webm`、`waiting.webm`）。
+動画は「保存先」に選んだフォルダーの中の `アバター名_日時` に入ります（`idle.webm`、`thinking.webm`、`talking.webm`、`listening.webm`、`working.webm`、`waiting.webm`、`wave.webm`、`happy.webm`、`sad.webm`、`sleepy.webm`）。
 初めは「ビデオ」フォルダーの中の `Avatar Loop Recorder` です。プロジェクトの外なら、どこでも選べます。
 
 「写す範囲」は、バストアップ・上半身・全身から選べます。

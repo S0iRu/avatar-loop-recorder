@@ -15,7 +15,7 @@ namespace S0iRu.AvatarLoopRecorder
             public AnimationClip clip;
         }
 
-        static readonly string[] KindLabels = { "待機", "考え中", "返事中", "聞いている", "作業中", "確認待ち" };
+        static readonly string[] KindLabels = { "待機", "考え中", "返事中", "聞いている", "作業中", "確認待ち", "手を振る", "喜ぶ", "しょんぼり", "うとうと" };
         const string FolderKey = "S0iRu.AvatarLoopRecorder.OutputFolder";
 
         [SerializeField] GameObject avatar;
@@ -23,7 +23,7 @@ namespace S0iRu.AvatarLoopRecorder
         [SerializeField] Framing range = Framing.バストアップ;
         [SerializeField] int sizeX = 960, sizeY = 960, fps = 30;
         [SerializeField] float seconds = 8f, yaw, mouthRate = RecorderJob.DefaultMouthRate;
-        [SerializeField] bool hasNewKinds; // 前の版から開いたままの画面にも、増えた行を足すための目印
+        [SerializeField] bool hasNewKinds, hasGestures; // 前の版から開いたままの画面にも、増えた行を足すための目印
         [SerializeField] bool savePng, showDetails;
         string _folder;
         Vector2 _scroll;
@@ -45,6 +45,14 @@ namespace S0iRu.AvatarLoopRecorder
                 AddMissing("working", MotionKind.Working);
                 AddMissing("waiting", MotionKind.Waiting);
                 hasNewKinds = true;
+            }
+            if (!hasGestures)
+            {
+                AddMissing("wave", MotionKind.Wave);
+                AddMissing("happy", MotionKind.Happy);
+                AddMissing("sad", MotionKind.Sad);
+                AddMissing("sleepy", MotionKind.Sleepy);
+                hasGestures = true;
             }
             if (avatar == null) avatar = GuessAvatar();
             _folder = EditorPrefs.GetString(FolderKey, DefaultFolder);

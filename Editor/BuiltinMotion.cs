@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace S0iRu.AvatarLoopRecorder
 {
-    internal enum MotionKind { Idle, Thinking, Talking, Listening, Working, Waiting }
+    internal enum MotionKind { Idle, Thinking, Talking, Listening, Working, Waiting, Wave, Happy, Sad, Sleepy }
 
     /// <summary>
     /// クリップなしで使える内蔵モーション。
@@ -170,12 +170,83 @@ namespace S0iRu.AvatarLoopRecorder
                     }
                     break;
                 }
+                case MotionKind.Wave:
+                {
+                    // 顔の横で手のひらを見せて、ひらひらと振る
+                    float w = Wave(phase, loopSeconds, 0.8f, 0f);
+                    HeadTurn(-2f + breath, 2f * drift, 6f + 2f * Wave(phase, loopSeconds, 1.6f, 0.1f));
+                    PoseRestArm(_left, sway, breath);
+                    PlaceHand(_right, 0.40f + 0.02f * w, 0.00f, 0.42f, Dir(0.25f, -1f, -0.1f, 1f));
+                    OrientHand(_right, Dir(0.04f + 0.28f * w, 1f, 0.08f, 1f), Forward);
+                    for (int f = 0; f < 4; f++) Curl(_right, f, 3f, 5f, 3f);
+                    break;
+                }
+                case MotionKind.Happy:
+                {
+                    // 胸の前で両手をにぎり、小さく弾む
+                    float bounce = Mathf.Abs(Wave(phase, loopSeconds, 1.6f, 0f));
+                    Hop(0.045f * bounce);
+                    HeadTurn(-5f + 3f * bounce, 2f * drift, 7f * Wave(phase, loopSeconds, 1.6f, 0f));
+                    foreach (Arm arm in new[] { _right, _left })
+                    {
+                        PlaceHand(arm, 0.19f, -0.20f + 0.05f * bounce, 0.44f, Dir(0.6f, -1f, -0.1f, arm.Side));
+                        OrientHand(arm, Dir(-0.25f, 1f, 0.25f, arm.Side), Dir(-1f, 0f, -0.35f, arm.Side));
+                        for (int f = 0; f < 4; f++) Curl(arm, f, 62f, 80f, 45f);
+                    }
+                    break;
+                }
+                case MotionKind.Sad:
+                {
+                    // 肩を落としてうつむき、ときどき小さく首を振る
+                    float shake = Mathf.Pow(0.5f + 0.5f * Wave(phase, loopSeconds, 8f, 0.1f), 3f) * Wave(phase, loopSeconds, 1.6f, 0f);
+                    Turn(HumanBodyBones.Spine, 4f, 0f, 0f);
+                    if (_right.Shoulder != null) Rotate(_right.Shoulder, Forward, -5f);
+                    if (_left.Shoulder != null) Rotate(_left.Shoulder, Forward, 5f);
+                    HeadTurn(19f + 1.5f * breath, 5f * shake, 8f + sway);
+                    foreach (Arm arm in new[] { _right, _left })
+                    {
+                        // 胸元で両手を重ねる
+                        PlaceHand(arm, 0.13f, -0.34f + 0.008f * breath + (arm == _right ? 0.03f : 0f), 0.34f + (arm == _right ? 0.07f : 0f), Dir(0.5f, -1f, -0.2f, arm.Side));
+                        OrientHand(arm, Dir(-1f, 0.55f, 0.05f, arm.Side), Dir(-0.1f, 0f, -1f, arm.Side));
+                        for (int f = 0; f < 4; f++) Curl(arm, f, 8f, 14f, 8f);
+                    }
+                    break;
+                }
+                case MotionKind.Sleepy:
+                {
+                    // こくり、こくりと船をこぐ
+                    float d = Drowse(phase, loopSeconds);
+                    Turn(HumanBodyBones.Spine, 4f * d, 0f, 1.5f * sway);
+                    HeadTurn(3f + 17f * d, 2f * drift, 4f + 5f * d);
+                    PoseRestArm(_left, sway, breath);
+                    PoseRestArm(_right, sway, breath);
+                    break;
+                }
                 default:
                     HeadTurn(0.8f * breath, -0.6f * drift + 2.2f * Wave(phase, loopSeconds, 8f, 0.6f), -1.0f * sway);
                     PoseRestArm(_left, sway, breath);
                     PoseRestArm(_right, sway, breath);
                     break;
             }
+        }
+
+        /// <summary>うとうとの深さ（0〜1）。ゆっくり沈み、はっと戻る。</summary>
+        static float Drowse(float phase, float loopSeconds)
+        {
+            float x = Mathf.Repeat(phase * Mathf.Max(1, Mathf.RoundToInt(loopSeconds / 4f)), 1f);
+            return x < 0.82f ? Mathf.SmoothStep(0f, 1f, x / 0.82f) : 1f - Mathf.SmoothStep(0f, 1f, (x - 0.82f) / 0.18f);
+        }
+
+        /// <summary>うとうとのまぶたの閉じ具合（0〜1）。頭が沈むと閉じ、起きると半分開く。</summary>
+        public static float SleepyEyes(float phase, float loopSeconds) => Mathf.Lerp(0.5f, 1f, Mathf.Clamp01(Drowse(phase, loopSeconds) * 1.8f));
+
+        /// <summary>体ごと持ち上げる。高さは腕の長さに対する割合。</summary>
+        void Hop(float height)
+        {
+            Transform hips = Bone(HumanBodyBones.Hips);
+            if (hips == null || _right.Upper == null || _right.Lower == null || _right.Hand == null) return;
+            float arm = Vector3.Distance(_right.Upper.position, _right.Lower.position) + Vector3.Distance(_right.Lower.position, _right.Hand.position);
+            hips.position += Up * (height * arm);
         }
 
         /// <summary>周期が必ずループ長の整数分の1になる波。</summary>

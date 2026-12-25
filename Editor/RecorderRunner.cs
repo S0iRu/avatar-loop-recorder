@@ -17,7 +17,7 @@ namespace S0iRu.AvatarLoopRecorder
     {
         const float Fov = 20f;
         const int MeasureSize = 256;
-        const float SettleSeconds = 0.5f, WarmupSeconds = 3f, FadeSeconds = 0.3f, MeasureInterval = 0.25f;
+        const float SettleSeconds = 0.5f, WarmupSeconds = 3f, FadeSeconds = 0.3f, MeasureInterval = 0.1f;
 
         enum Stage { Settle, Measure, Record }
 
@@ -260,7 +260,6 @@ namespace S0iRu.AvatarLoopRecorder
             _camera = new GameObject("AvatarLoopRecorder Camera").AddComponent<Camera>();
             _camera.enabled = false;
             _camera.clearFlags = CameraClearFlags.SolidColor;
-            _camera.fieldOfView = Fov;
             _camera.nearClipPlane = 0.05f;
             _camera.allowHDR = false;
             _camera.allowMSAA = true;
@@ -271,20 +270,33 @@ namespace S0iRu.AvatarLoopRecorder
             _camForward = -(Quaternion.AngleAxis(_job.yaw, _camUp) * root.forward);
             _camRight = Vector3.Cross(_camUp, _camForward).normalized;
 
-            // 頭と足の骨から身長を見積もり、その約2倍の範囲で写る大きさを測る
+            // 頭と足の骨から身長を見積もり、その約2倍の範囲で写る大きさを測る。
+            // 遠くから測ると、前に出した手が撮るときより小さく写るので、撮るときと近い位置から広い画角で測る
             Transform head = _animator.GetBoneTransform(HumanBodyBones.Head);
             Transform foot = _animator.GetBoneTransform(HumanBodyBones.LeftFoot);
             float bottom = Mathf.Min(0f, Up(foot.position));
             float tall = Mathf.Max(0.2f, (Up(head.position) - bottom) * 1.25f);
             _wideHeight = tall * 1.9f;
-            _wideCenter = root.position + _camUp * (bottom + tall * 0.5f);
+            float low = bottom;
+            if (_job.framing != Framing.全身) low = Mathf.Max(bottom, Up(LowBone().position));
+            float top = bottom + tall;
+            _wideCenter = root.position + _camUp * ((low + top) * 0.5f);
 
             _measureRt = NewTarget(MeasureSize, MeasureSize, 1);
             _measureRead = NewReadback(MeasureSize, MeasureSize);
             _rt = NewTarget(_job.width, _job.height, 8);
             _read = NewReadback(_job.width, _job.height);
-            Aim(_wideCenter, _wideHeight, _measureRt);
+            Aim(_wideCenter, _wideHeight, _measureRt, DistanceFor((top - low) * 1.1f));
         }
+
+        /// <summary>写す範囲の下の端にする骨。</summary>
+        Transform LowBone()
+        {
+            Transform low = _animator.GetBoneTransform(_job.framing == Framing.上半身 ? HumanBodyBones.Hips : HumanBodyBones.Chest);
+            return low != null ? low : _animator.GetBoneTransform(HumanBodyBones.Spine);
+        }
+
+        static float DistanceFor(float viewHeight) => viewHeight * 0.5f / Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad);
 
         float Up(Vector3 world) => Vector3.Dot(world - _avatar.transform.position, _avatar.transform.up);
 
@@ -299,9 +311,9 @@ namespace S0iRu.AvatarLoopRecorder
 
         static Texture2D NewReadback(int w, int h) => new Texture2D(w, h, TextureFormat.RGBA32, false);
 
-        void Aim(Vector3 center, float viewHeight, RenderTexture target)
+        void Aim(Vector3 center, float viewHeight, RenderTexture target, float distance)
         {
-            float distance = viewHeight * 0.5f / Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad);
+            _camera.fieldOfView = 2f * Mathf.Atan(viewHeight * 0.5f / distance) * Mathf.Rad2Deg;
             _camera.targetTexture = target;
             _camera.aspect = target.width / (float)target.height;
             _camera.farClipPlane = distance + viewHeight * 4f + 10f;
@@ -361,8 +373,7 @@ namespace S0iRu.AvatarLoopRecorder
             }
             else
             {
-                Transform low = _animator.GetBoneTransform(_job.framing == Framing.上半身 ? HumanBodyBones.Hips : HumanBodyBones.Chest);
-                if (low == null) low = _animator.GetBoneTransform(HumanBodyBones.Spine);
+                Transform low = LowBone();
                 Transform head = _animator.GetBoneTransform(HumanBodyBones.Head);
                 float bottom = Vector3.Dot(low.position - _wideCenter, _camUp);
                 h = (_bounds.yMax - bottom) * 1.05f;
@@ -373,14 +384,14 @@ namespace S0iRu.AvatarLoopRecorder
                 {
                     Extent(top - h, top, out float left, out float right);
                     if (right <= left) break;
-                    float need = (right - left) * 1.04f, w = h * aspect;
+                    float need = (right - left) * 1.06f, w = h * aspect;
                     if (need > w && h < max) { h = Mathf.Min(max, need / aspect); continue; }
-                    x = need > w ? (left + right) * 0.5f : Mathf.Clamp(x, right + need * 0.02f - w * 0.5f, left - need * 0.02f + w * 0.5f);
+                    x = need > w ? (left + right) * 0.5f : Mathf.Clamp(x, right + need * 0.028f - w * 0.5f, left - need * 0.028f + w * 0.5f);
                     break;
                 }
                 y = top - h * 0.5f;
             }
-            Aim(_wideCenter + _camRight * x + _camUp * y, h, _rt);
+            Aim(_wideCenter + _camRight * x + _camUp * y, h, _rt, DistanceFor(h));
         }
 
         // ---- 撮影 ----
@@ -481,7 +492,8 @@ namespace S0iRu.AvatarLoopRecorder
 
         void ApplyFace(float t)
         {
-            if (_row.blink && _blinkIndex >= 0) Raise(_blinkMesh, _blinkIndex, 100f * _face.Blink(t));
+            if (_row.blink && _blinkIndex >= 0) Raise(_blinkMesh, _blinkIndex, 100f *
+                (_clip == null && _row.kind == MotionKind.Sleepy ? BuiltinMotion.SleepyEyes(t / _loopSeconds, _loopSeconds) : _face.Blink(t)));
             if (!_row.mouth || _mouthIndices == null) return;
             float open = _face.Mouth(t, out int vowel);
             Raise(_mouthMesh, _mouthIndices[vowel], 100f * open);
