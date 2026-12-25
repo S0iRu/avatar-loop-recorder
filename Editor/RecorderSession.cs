@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using UnityEditor;
 using UnityEngine;
 
@@ -109,10 +110,16 @@ namespace S0iRu.AvatarLoopRecorder
             Status = error != "" ? "失敗：" + error : "できました";
             EditorApplication.delayCall += () =>
             {
-                if (files != "") EditorUtility.RevealInFinder(files.Split('\n')[0]);
-                if (error != "") EditorUtility.DisplayDialog("アバター動画", error, "OK");
-                else if (warning != "") EditorUtility.DisplayDialog("アバター動画", "できました。\n\n" + warning, "OK");
                 if (files != "") Debug.Log("[アバター動画] 書き出しました\n" + files);
+                const string title = "Avatar Loop Recorder";
+                string message = error != "" ? "撮影に失敗しました。\n" + error : "できました。";
+                if (files == "") { EditorUtility.DisplayDialog(title, message, "閉じる"); return; }
+                string[] list = files.Split('\n');
+                int videos = Array.FindAll(list, f => f.EndsWith(".webm", StringComparison.OrdinalIgnoreCase)).Length;
+                message += "\n\n" + (videos > 0 ? videos + "個の動画" : list.Length + "個の連番PNG") + (error != "" ? "は保存できています。" : "を保存しました。") + "\n保存先：" + Path.GetDirectoryName(list[0]);
+                if (warning != "") message += "\n\n" + warning;
+                // フォルダーを先に開くと、このダイアログが後ろに隠れることがある
+                if (EditorUtility.DisplayDialog(title, message, "フォルダーを開く", "閉じる")) EditorUtility.RevealInFinder(list[0]);
             };
         }
 

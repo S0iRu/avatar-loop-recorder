@@ -108,7 +108,7 @@ namespace S0iRu.AvatarLoopRecorder
                 }
                 DrawFolder();
                 EditorGUILayout.Space();
-                EditorGUILayout.LabelField("撮るもの（モーションが空なら内蔵の動き）", EditorStyles.boldLabel);
+                EditorGUILayout.LabelField("撮るもの（モーションが空ならデフォルトのモーションになります）", EditorStyles.boldLabel);
                 int remove = -1;
                 for (int i = 0; i < items.Count; i++) if (DrawItem(items[i])) remove = i;
                 if (remove >= 0) items.RemoveAt(remove);
@@ -191,14 +191,7 @@ namespace S0iRu.AvatarLoopRecorder
                     r.fileName = EditorGUILayout.TextField(r.fileName, GUILayout.Width(100));
                     using (new EditorGUI.DisabledScope(item.clip != null))
                         r.kind = (MotionKind)EditorGUILayout.Popup((int)r.kind, KindLabels, GUILayout.Width(78));
-                    Rect field = EditorGUILayout.GetControlRect(false, EditorGUIUtility.singleLineHeight, GUILayout.MinWidth(60));
-                    item.clip = (AnimationClip)EditorGUI.ObjectField(field, item.clip, typeof(AnimationClip), false);
-                    // 空の欄は「None」と出て、入れないと撮れないように見える
-                    if (item.clip == null && Event.current.type == EventType.Repaint)
-                    {
-                        field.width -= 20f;
-                        EditorStyles.textField.Draw(field, new GUIContent("内蔵の動き（空のままでOK）"), false, false, false, false);
-                    }
+                    item.clip = (AnimationClip)EditorGUILayout.ObjectField(item.clip, typeof(AnimationClip), false, GUILayout.MinWidth(60));
                     removed = GUILayout.Button("×", GUILayout.Width(22));
                 }
                 using (new EditorGUILayout.HorizontalScope())

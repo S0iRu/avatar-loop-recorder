@@ -24,7 +24,7 @@ https://s0iru.github.io/vpm-repos/index.json
 2. 「アバター」に、撮りたいアバターを Hierarchy からドラッグして入れる。
 3. **撮る** を押す。
 
-再生モードに入って動画を撮り、終わると元に戻って保存先のフォルダーが開きます。
+再生モードに入って動画を撮り、終わると元に戻って、完了のお知らせが出ます。そこから保存先のフォルダーを開けます。
 シーンにアバターが何体並んでいても、処理して撮るのは指定した 1 体だけです。
 
 動画は「保存先」に選んだフォルダーの中の `アバター名_日時` に入ります（`idle.webm`、`thinking.webm`、`talking.webm`、`listening.webm`、`working.webm`、`waiting.webm`、`wave.webm`、`happy.webm`、`sad.webm`、`sleepy.webm`）。
@@ -36,7 +36,7 @@ https://s0iru.github.io/vpm-repos/index.json
 
 ### 好きなモーションを使う
 
-「内蔵の動き」と出ている欄に、Humanoid の AnimationClip を入れます。
+モーションの欄は、空のままならデフォルトのモーションで撮ります。自分のモーションで撮りたいときだけ、Humanoid の AnimationClip を入れます。
 最初と最後の姿勢が合わないモーションは、終わりを始まりに重ねて自動でつなぎます。
 FBX のモーションは、**Rig > Animation Type** を **Humanoid** にしてください。
 
