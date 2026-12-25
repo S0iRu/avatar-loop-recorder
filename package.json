@@ -1,0 +1,16 @@
+{
+  "name": "com.s0iru.avatar-loop-recorder",
+  "version": "0.0.0-beta.1",
+  "displayName": "Avatar Loop Recorder",
+  "description": "シーンに置いたアバターを、今のシェーダーのまま、背景が透明なループ動画（WebM）にするエディター拡張です。待機・考え中・返事中の動きが入っています。",
+  "unity": "2022.3",
+  "author": {
+    "name": "S0iRu",
+    "url": "https://github.com/S0iRu"
+  },
+  "vpmDependencies": {},
+  "legacyFolders": {},
+  "legacyFiles": {},
+  "url": "https://github.com/S0iRu/avatar-loop-recorder",
+  "changelogUrl": "https://github.com/S0iRu/avatar-loop-recorder/blob/main/CHANGELOG.md"
+}

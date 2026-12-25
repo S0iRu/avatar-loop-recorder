@@ -1,0 +1,16 @@
+{
+    "name": "S0iRu.AvatarLoopRecorder.Editor",
+    "rootNamespace": "S0iRu.AvatarLoopRecorder",
+    "references": [],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
