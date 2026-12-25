@@ -16,13 +16,15 @@ namespace S0iRu.AvatarLoopRecorder
         }
 
         static readonly string[] KindLabels = { "待機", "考え中", "返事中" };
+        const string FolderKey = "S0iRu.AvatarLoopRecorder.OutputFolder";
 
         [SerializeField] GameObject avatar;
         [SerializeField] List<Item> items;
-        [SerializeField] Framing framing = Framing.全身;
-        [SerializeField] int width = 720, height = 1280, fps = 30;
+        [SerializeField] Framing range = Framing.バストアップ;
+        [SerializeField] int sizeX = 960, sizeY = 960, fps = 30;
         [SerializeField] float seconds = 8f, yaw;
         [SerializeField] bool savePng, showDetails;
+        string _folder;
         Vector2 _scroll;
 
         [MenuItem("Tools/S0iRu/Avatar Loop Recorder")]
@@ -37,7 +39,23 @@ namespace S0iRu.AvatarLoopRecorder
                 NewItem("talking", MotionKind.Talking, true),
             };
             if (avatar == null) avatar = GuessAvatar();
+            _folder = EditorPrefs.GetString(FolderKey, DefaultFolder);
         }
+
+        /// <summary>初期の保存先。プロジェクトを重くしないよう、Unityの外（ユーザーのビデオフォルダー）にする。</summary>
+        static string DefaultFolder
+        {
+            get
+            {
+                string videos = Environment.GetFolderPath(Environment.SpecialFolder.MyVideos);
+                if (string.IsNullOrEmpty(videos)) videos = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+                return Path.Combine(videos, "Avatar Loop Recorder");
+            }
+        }
+
+        /// <summary>写す範囲に合う動画の大きさ。どれも画素数はほぼ同じ。</summary>
+        static Vector2Int SizeFor(Framing f)
+            => f == Framing.全身 ? new Vector2Int(720, 1280) : f == Framing.上半身 ? new Vector2Int(816, 1088) : new Vector2Int(960, 960);
 
         static Item NewItem(string name, MotionKind kind, bool mouth)
             => new Item { row = new RecorderRow { fileName = name, kind = kind, mouth = mouth } };
@@ -61,7 +79,12 @@ namespace S0iRu.AvatarLoopRecorder
             {
                 _scroll = EditorGUILayout.BeginScrollView(_scroll);
                 avatar = (GameObject)EditorGUILayout.ObjectField("アバター", avatar, typeof(GameObject), true);
-                framing = (Framing)EditorGUILayout.EnumPopup("写す範囲", framing);
+                using (var change = new EditorGUI.ChangeCheckScope())
+                {
+                    range = (Framing)EditorGUILayout.EnumPopup("写す範囲", range);
+                    if (change.changed) { Vector2Int s = SizeFor(range); sizeX = s.x; sizeY = s.y; }
+                }
+                DrawFolder();
                 EditorGUILayout.Space();
                 EditorGUILayout.LabelField("撮るもの（モーションが空なら内蔵の動き）", EditorStyles.boldLabel);
                 int remove = -1;
@@ -73,8 +96,8 @@ namespace S0iRu.AvatarLoopRecorder
                 showDetails = EditorGUILayout.Foldout(showDetails, "細かい設定", true);
                 if (showDetails)
                 {
-                    width = EditorGUILayout.IntSlider("横（px）", width, 128, 2160) / 2 * 2;
-                    height = EditorGUILayout.IntSlider("縦（px）", height, 128, 2160) / 2 * 2;
+                    sizeX = EditorGUILayout.IntSlider("横（px）", sizeX, 128, 2160) / 2 * 2;
+                    sizeY = EditorGUILayout.IntSlider("縦（px）", sizeY, 128, 2160) / 2 * 2;
                     fps = EditorGUILayout.IntPopup("fps", fps, new[] { "24", "30", "60" }, new[] { 24, 30, 60 });
                     seconds = EditorGUILayout.Slider("長さの目安（秒）", seconds, 3f, 30f);
                     yaw = EditorGUILayout.Slider("カメラの向き（度）", yaw, -90f, 90f);
@@ -90,6 +113,48 @@ namespace S0iRu.AvatarLoopRecorder
                 if (GUILayout.Button("撮る", GUILayout.Height(36))) { Shoot(); GUIUtility.ExitGUI(); }
         }
 
+        void DrawFolder()
+        {
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                using (var change = new EditorGUI.ChangeCheckScope())
+                {
+                    _folder = EditorGUILayout.TextField(new GUIContent("保存先", "この中に「アバター名_日時」のフォルダーを作ります"), _folder);
+                    if (change.changed) EditorPrefs.SetString(FolderKey, _folder);
+                }
+                if (!GUILayout.Button("選ぶ", GUILayout.Width(44))) return;
+                string start = Directory.Exists(_folder) ? _folder : Environment.GetFolderPath(Environment.SpecialFolder.MyVideos);
+                string picked = EditorUtility.OpenFolderPanel("動画の保存先", start, "");
+                if (!string.IsNullOrEmpty(picked))
+                {
+                    _folder = Path.GetFullPath(picked);
+                    EditorPrefs.SetString(FolderKey, _folder);
+                    GUI.FocusControl(null);
+                }
+                GUIUtility.ExitGUI();
+            }
+        }
+
+        /// <summary>保存先が使えないときの理由。使えればnull。</summary>
+        static string FolderProblem(string folder)
+        {
+            if (string.IsNullOrWhiteSpace(folder)) return "保存先を選んでください。";
+            string full;
+            try
+            {
+                if (!Path.IsPathRooted(folder)) return "保存先は、ドライブ名から始まる場所にしてください。";
+                full = Path.GetFullPath(folder);
+            }
+            catch (Exception) { return "保存先に使えない文字があります。"; }
+            if (!Directory.Exists(Path.GetPathRoot(full))) return "保存先のドライブが見つかりません：" + Path.GetPathRoot(full);
+            string project = Path.GetDirectoryName(Path.GetFullPath(Application.dataPath));
+            foreach (string inside in new[] { "Assets", "Packages", "Library", "Temp" })
+                if ((full.TrimEnd('/', '\\') + Path.DirectorySeparatorChar).StartsWith(
+                        Path.Combine(project, inside) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                    return "プロジェクトの" + inside + "の中には保存できません。別の場所を選んでください。";
+            return null;
+        }
+
         /// <summary>1行描く。削除が押されたらtrue。</summary>
         static bool DrawItem(Item item)
         {
@@ -103,7 +168,14 @@ namespace S0iRu.AvatarLoopRecorder
                     r.fileName = EditorGUILayout.TextField(r.fileName, GUILayout.Width(100));
                     using (new EditorGUI.DisabledScope(item.clip != null))
                         r.kind = (MotionKind)EditorGUILayout.Popup((int)r.kind, KindLabels, GUILayout.Width(70));
-                    item.clip = (AnimationClip)EditorGUILayout.ObjectField(item.clip, typeof(AnimationClip), false);
+                    Rect field = EditorGUILayout.GetControlRect(false, EditorGUIUtility.singleLineHeight, GUILayout.MinWidth(60));
+                    item.clip = (AnimationClip)EditorGUI.ObjectField(field, item.clip, typeof(AnimationClip), false);
+                    // 空の欄は「None」と出て、入れないと撮れないように見える
+                    if (item.clip == null && Event.current.type == EventType.Repaint)
+                    {
+                        field.width -= 20f;
+                        EditorStyles.textField.Draw(field, new GUIContent("内蔵の動き（空のままでOK）"), false, false, false, false);
+                    }
                     removed = GUILayout.Button("×", GUILayout.Width(22));
                 }
                 using (new EditorGUILayout.HorizontalScope())
@@ -122,6 +194,8 @@ namespace S0iRu.AvatarLoopRecorder
             var animator = avatar.GetComponent<Animator>();
             if (animator == null || animator.avatar == null || !animator.avatar.isHuman) return "Humanoidのアバターを入れてください（Animatorが付いた一番上のオブジェクト）。";
             if (EditorUtility.scriptCompilationFailed) return "スクリプトのエラーがあるので再生モードに入れません。コンソールの赤いエラーを直してください。";
+            string folderProblem = FolderProblem(_folder);
+            if (folderProblem != null) return folderProblem;
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (Item i in items)
             {
@@ -136,12 +210,11 @@ namespace S0iRu.AvatarLoopRecorder
 
         void Shoot()
         {
-            string project = Path.GetDirectoryName(Application.dataPath);
             string safe = string.Join("_", avatar.name.Split(Path.GetInvalidFileNameChars())).Trim(' ', '.');
             var job = new RecorderJob
             {
-                framing = framing, width = width, height = height, fps = fps, seconds = seconds, yaw = yaw, savePng = savePng,
-                outputFolder = Path.Combine(project, "AvatarVideos", safe + "_" + DateTime.Now.ToString("yyyyMMdd_HHmmss")),
+                framing = range, width = sizeX, height = sizeY, fps = fps, seconds = seconds, yaw = yaw, savePng = savePng,
+                outputFolder = Path.Combine(Path.GetFullPath(_folder), safe + "_" + DateTime.Now.ToString("yyyyMMdd_HHmmss")),
             };
             job.SetAvatar(avatar);
             foreach (Item i in items)

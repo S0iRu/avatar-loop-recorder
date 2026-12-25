@@ -57,6 +57,7 @@ namespace S0iRu.AvatarLoopRecorder
         float _wideHeight;
         Rect _bounds;
         bool _hasBounds;
+        readonly int[] _rowMin = new int[MeasureSize], _rowMax = new int[MeasureSize]; // 高さごとの左右の端
 
         // いま動かしているモーション
         RecorderRow _row;
@@ -317,7 +318,30 @@ namespace S0iRu.AvatarLoopRecorder
                 ? Rect.MinMaxRect(Mathf.Min(_bounds.xMin, r.xMin), Mathf.Min(_bounds.yMin, r.yMin),
                                   Mathf.Max(_bounds.xMax, r.xMax), Mathf.Max(_bounds.yMax, r.yMax))
                 : r;
+            if (!_hasBounds)
+                for (int y = 0; y < MeasureSize; y++) { _rowMin[y] = MeasureSize; _rowMax[y] = -1; }
+            for (int y = y0; y < y1; y++)
+                for (int x = x0; x < x1; x++)
+                {
+                    if (_out[y * MeasureSize + x].a < 24) continue;
+                    if (x < _rowMin[y]) _rowMin[y] = x;
+                    if (x > _rowMax[y]) _rowMax[y] = x;
+                }
             _hasBounds = true;
+        }
+
+        /// <summary>高さbottom〜topに写るものの左右の端。</summary>
+        void Extent(float bottom, float top, out float left, out float right)
+        {
+            float k = _wideHeight / MeasureSize, half = MeasureSize * 0.5f;
+            int min = MeasureSize, max = -1;
+            for (int y = Mathf.Max(0, Mathf.FloorToInt(bottom / k + half)); y < Mathf.Min(MeasureSize, Mathf.CeilToInt(top / k + half)); y++)
+            {
+                min = Mathf.Min(min, _rowMin[y]);
+                max = Mathf.Max(max, _rowMax[y]);
+            }
+            left = (min - half) * k;
+            right = (max + 1 - half) * k;
         }
 
         /// <summary>全モーションで同じ位置にカメラを置く。動画を切り替えても体の位置がずれない。</summary>
@@ -341,7 +365,18 @@ namespace S0iRu.AvatarLoopRecorder
                 float bottom = Vector3.Dot(low.position - _wideCenter, _camUp);
                 h = (_bounds.yMax - bottom) * 1.05f;
                 x = Vector3.Dot(head.position - _wideCenter, _camRight);
-                y = bottom + h * 0.5f;
+                float top = bottom + h, max = h * 1.4f;
+                // 広がった髪や腕が横で切れるときは、中心をずらし、足りなければ下へ少し広げる
+                for (int i = 0; i < 8; i++)
+                {
+                    Extent(top - h, top, out float left, out float right);
+                    if (right <= left) break;
+                    float need = (right - left) * 1.04f, w = h * aspect;
+                    if (need > w && h < max) { h = Mathf.Min(max, need / aspect); continue; }
+                    x = need > w ? (left + right) * 0.5f : Mathf.Clamp(x, right + need * 0.02f - w * 0.5f, left - need * 0.02f + w * 0.5f);
+                    break;
+                }
+                y = top - h * 0.5f;
             }
             Aim(_wideCenter + _camRight * x + _camUp * y, h, _rt);
         }

@@ -27,11 +27,14 @@ https://s0iru.github.io/vpm-repos/index.json
 再生モードに入って動画を撮り、終わると元に戻って保存先のフォルダーが開きます。
 シーンにアバターが何体並んでいても、処理して撮るのは指定した 1 体だけです。
 
-保存先は、プロジェクトの `AvatarVideos/アバター名_日時/` です（`idle.webm`、`thinking.webm`、`talking.webm`）。
+動画は「保存先」に選んだフォルダーの中の `アバター名_日時` に入ります（`idle.webm`、`thinking.webm`、`talking.webm`）。
+初めは「ビデオ」フォルダーの中の `Avatar Loop Recorder` です。プロジェクトの外なら、どこでも選べます。
+
+「写す範囲」は、バストアップ・上半身・全身から選べます。
 
 ### 好きなモーションを使う
 
-行の空欄に、Humanoid の AnimationClip を入れます。
+「内蔵の動き」と出ている欄に、Humanoid の AnimationClip を入れます。
 最初と最後の姿勢が合わないモーションは、終わりを始まりに重ねて自動でつなぎます。
 FBX のモーションは、**Rig > Animation Type** を **Humanoid** にしてください。
 

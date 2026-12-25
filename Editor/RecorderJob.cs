@@ -33,8 +33,8 @@ namespace S0iRu.AvatarLoopRecorder
         public string scenePath;
         public string[] avatarNames;   // シーン直下からアバターまでの名前
         public int[] avatarNths;       // 同じ名前が並ぶときの何番目か
-        public Framing framing = Framing.全身;
-        public int width = 720, height = 1280, fps = 30;
+        public Framing framing = Framing.バストアップ;
+        public int width = 960, height = 960, fps = 30;
         public float seconds = 8f;
         public float yaw;
         public bool savePng;
