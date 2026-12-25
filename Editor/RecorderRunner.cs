@@ -31,7 +31,7 @@ namespace S0iRu.AvatarLoopRecorder
         readonly Action<string> _status;
         readonly Action<List<string>, List<string>, string> _finish;
         readonly int _subSteps, _stepRate;
-        readonly List<RecorderRow> _rows;
+        List<RecorderRow> _rows; // 測るときは全部の行、撮るときはチェックした行
         readonly List<string> _files = new List<string>();
         readonly List<string> _warnings = new List<string>();
 
@@ -78,7 +78,8 @@ namespace S0iRu.AvatarLoopRecorder
             // 揺れものを細かく計算するため、内部は60fps以上で進める
             _subSteps = Mathf.Max(1, Mathf.CeilToInt(60f / job.fps));
             _stepRate = job.fps * _subSteps;
-            _rows = job.rows.FindAll(r => r.enabled);
+            // 一部だけ撮り直しても前の動画と位置がそろうよう、撮らない行も含めて大きさを測る
+            _rows = job.rows.FindAll(r => r.enabled || string.IsNullOrEmpty(r.clipId));
         }
 
         // ---- PlayerLoop ----
@@ -183,6 +184,7 @@ namespace S0iRu.AvatarLoopRecorder
                 if (_step < _loopFrames * _subSteps) return;
                 if (_rowIndex + 1 < _rows.Count) { BeginRow(_rowIndex + 1); return; }
                 PlaceCamera();
+                _rows = _job.rows.FindAll(r => r.enabled);
                 _stage = Stage.Record;
                 BeginRow(0);
             }
@@ -224,10 +226,10 @@ namespace S0iRu.AvatarLoopRecorder
 
             AvatarInfo.FindBlink(_avatar, out _blinkMesh, out _blinkIndex);
             if (_blinkIndex >= 0) _blinkBase = _blinkMesh.GetBlendShapeWeight(_blinkIndex);
-            else if (_rows.Exists(r => r.blink)) _warnings.Add("まばたきのシェイプキーが見つからないので、まばたきなしで撮りました。");
+            else if (_rows.Exists(r => r.enabled && r.blink)) _warnings.Add("まばたきのシェイプキーが見つからないので、まばたきなしで撮りました。");
             _mouthIndices = AvatarInfo.FindMouth(_avatar, out _mouthMesh);
             if (_mouthIndices != null) _mouthBase = Array.ConvertAll(_mouthIndices, i => _mouthMesh.GetBlendShapeWeight(i));
-            else if (_rows.Exists(r => r.mouth)) _warnings.Add("口のシェイプキーが見つからないので、口パクなしで撮りました。");
+            else if (_rows.Exists(r => r.enabled && r.mouth)) _warnings.Add("口のシェイプキーが見つからないので、口パクなしで撮りました。");
 
             CreateCamera();
         }

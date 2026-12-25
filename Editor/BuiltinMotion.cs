@@ -26,6 +26,7 @@ namespace S0iRu.AvatarLoopRecorder
         readonly List<Transform> _all = new List<Transform>();
         readonly List<Quaternion> _rest = new List<Quaternion>();
         readonly Vector3 _hipsRest;
+        Quaternion _facing = Quaternion.identity; // 体を斜めに向けるときの回転
         readonly Arm _right, _left;
 
         public BuiltinMotion(Transform root, System.Func<HumanBodyBones, Transform> getBone)
@@ -42,6 +43,20 @@ namespace S0iRu.AvatarLoopRecorder
             if (Bone(HumanBodyBones.Hips) != null) _hipsRest = Bone(HumanBodyBones.Hips).localPosition;
             _right = MakeArm(true);
             _left = MakeArm(false);
+        }
+
+        // 今の体の向き
+        Vector3 Right => _facing * _root.right;
+        Vector3 Up => _root.up;
+        Vector3 Forward => _facing * _root.forward;
+
+        /// <summary>腰から体ごと向きを変える。正で右を向く。</summary>
+        void Face(float yaw)
+        {
+            Transform hips = Bone(HumanBodyBones.Hips);
+            if (hips == null) return;
+            _facing = Quaternion.AngleAxis(yaw, _root.up);
+            Rotate(hips, _root.up, yaw);
         }
 
         Transform Bone(HumanBodyBones b) => _bones.TryGetValue(b, out Transform t) ? t : null;
@@ -78,6 +93,7 @@ namespace S0iRu.AvatarLoopRecorder
         /// <summary>ループ内の位置phase（0〜1）の姿勢にする。loopSecondsは1周の秒数。</summary>
         public void Apply(MotionKind kind, float phase, float loopSeconds)
         {
+            _facing = Quaternion.identity;
             for (int i = 0; i < _all.Count; i++) _all[i].localRotation = _rest[i];
             if (Bone(HumanBodyBones.Hips) != null) Bone(HumanBodyBones.Hips).localPosition = _hipsRest;
 
@@ -132,11 +148,13 @@ namespace S0iRu.AvatarLoopRecorder
                 }
                 case MotionKind.Working:
                 {
-                    // 手元を見ながら、両手で打ち込む
-                    float scan = Wave(phase, loopSeconds, 4f, 0.1f);
-                    HeadTurn(13f + 1.5f * Wave(phase, loopSeconds, 2f, 0.3f), 8f * scan, 1.5f * sway);
+                    // 手元を見ながらキーボードを打ち、ときどき画面を見る
+                    float glance = Mathf.Pow(0.5f + 0.5f * Wave(phase, loopSeconds, 8f, 0.55f), 3f);
+                    // 正面だと指先がカメラを向いて見えないので、体を斜めにして腕と指を見せる
+                    Face(-38f);
+                    HeadTurn(13f - 9f * glance + 0.8f * breath, 14f + 8f * glance + 2f * Wave(phase, loopSeconds, 4f, 0.1f), 1.5f * sway);
                     PoseTypingArm(_right, phase, loopSeconds, 0f);
-                    PoseTypingArm(_left, phase, loopSeconds, 0.5f);
+                    PoseTypingArm(_left, phase, loopSeconds, 0.37f);
                     break;
                 }
                 case MotionKind.Waiting:
@@ -169,7 +187,7 @@ namespace S0iRu.AvatarLoopRecorder
 
         /// <summary>体の外側・上・前の成分から向きを作る。</summary>
         Vector3 Dir(float outward, float up, float forward, float side)
-            => (_root.right * (outward * side) + _root.up * up + _root.forward * forward).normalized;
+            => (Right * (outward * side) + Up * up + Forward * forward).normalized;
 
         void PoseRestArm(Arm arm, float sway, float breath)
         {
@@ -181,11 +199,17 @@ namespace S0iRu.AvatarLoopRecorder
 
         void PoseTypingArm(Arm arm, float phase, float loopSeconds, float offset)
         {
-            float tap = Wave(phase, loopSeconds, 0.8f, offset);
-            PlaceHand(arm, 0.19f, -0.10f + 0.03f * tap, 0.60f, Dir(0.55f, -1f, -0.2f, arm.Side));
-            // 手のひらを下に向け、指先を少し下げる
-            OrientHand(arm, Dir(-0.15f, -0.62f + 0.12f * tap, 0.80f, arm.Side), -_root.up);
-            for (int f = 0; f < 4; f++) Curl(arm, f, 14f + 9f * Wave(phase, loopSeconds, 0.8f, offset + 0.25f * f), 22f, 12f);
+            // 手はほぼ止めたまま、キーの間を少しだけ行き来する
+            float reach = Wave(phase, loopSeconds, 2.0f, offset), hop = Wave(phase, loopSeconds, 0.5f, offset);
+            PlaceHand(arm, 0.15f + 0.015f * reach, -0.13f + 0.008f * hop, 0.45f + 0.012f * reach, Dir(0.30f, -1f, -0.4f, arm.Side));
+            OrientHand(arm, Dir(-0.15f, -0.22f + 0.04f * hop, 1f, arm.Side), -Up);
+            for (int f = 0; f < 4; f++)
+            {
+                // 指ごとにずらして、1本ずつ叩く
+                float key = Mathf.Max(0f, Wave(phase, loopSeconds, 0.5f, offset + 0.29f * f));
+                float press = key * key * (0.55f + 0.45f * Wave(phase, loopSeconds, 1.6f, offset + 0.41f * f));
+                Curl(arm, f, 2f + 34f * press, 30f + 8f * press, 20f);
+            }
         }
 
         /// <summary>
@@ -197,10 +221,10 @@ namespace S0iRu.AvatarLoopRecorder
             if (arm.Upper == null || arm.Lower == null || arm.Hand == null) return;
             Vector3 from = arm.Upper.position;
             Arm other = arm == _right ? _left : _right;
-            Vector3 center = other.Upper != null ? (from + other.Upper.position) * 0.5f : from - _root.right * Vector3.Dot(from - _root.position, _root.right);
+            Vector3 center = other.Upper != null ? (from + other.Upper.position) * 0.5f : from - Right * Vector3.Dot(from - _root.position, Right);
             float a = Vector3.Distance(from, arm.Lower.position), b = Vector3.Distance(arm.Lower.position, arm.Hand.position), length = a + b;
             if (a < 1e-5f || b < 1e-5f) return;
-            Vector3 to = center + (_root.right * (outward * arm.Side) + _root.up * up + _root.forward * forward) * length - from;
+            Vector3 to = center + (Right * (outward * arm.Side) + Up * up + Forward * forward) * length - from;
             float d = Mathf.Clamp(to.magnitude, Mathf.Abs(a - b) + length * 0.01f, length * 0.995f);
             Vector3 n = to.normalized, pole = Vector3.ProjectOnPlane(elbow, n).normalized;
             float cos = Mathf.Clamp((a * a + d * d - b * b) / (2f * a * d), -1f, 1f);
@@ -252,9 +276,9 @@ namespace S0iRu.AvatarLoopRecorder
         {
             Transform t = Bone(bone);
             if (t == null) return;
-            Rotate(t, _root.right, pitch);
-            Rotate(t, _root.up, yaw);
-            Rotate(t, _root.forward, roll);
+            Rotate(t, Right, pitch);
+            Rotate(t, Up, yaw);
+            Rotate(t, Forward, roll);
         }
 
         void HeadTurn(float pitch, float yaw, float roll)
