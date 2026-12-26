@@ -1,6 +1,6 @@
 {
-    "name": "S0iRu.AvatarLoopRecorder.Editor",
-    "rootNamespace": "S0iRu.AvatarLoopRecorder",
+    "name": "S0iRu.DuetAvatarRecorder.Editor",
+    "rootNamespace": "S0iRu.DuetAvatarRecorder",
     "references": [],
     "includePlatforms": [
         "Editor"

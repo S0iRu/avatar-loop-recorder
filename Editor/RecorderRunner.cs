@@ -6,7 +6,7 @@ using UnityEngine;
 using UnityEngine.LowLevel;
 using UnityEngine.PlayerLoop;
 
-namespace S0iRu.AvatarLoopRecorder
+namespace S0iRu.DuetAvatarRecorder
 {
     /// <summary>
     /// 再生モード中の撮影。
@@ -248,7 +248,7 @@ namespace S0iRu.AvatarLoopRecorder
         {
             foreach (Light l in UnityEngine.Object.FindObjectsOfType<Light>())
                 if (l.isActiveAndEnabled && l.intensity > 0f) return;
-            var light = new GameObject("AvatarLoopRecorder Light").AddComponent<Light>();
+            var light = new GameObject("DuetAvatarRecorder Light").AddComponent<Light>();
             light.type = LightType.Directional;
             light.transform.rotation = Quaternion.LookRotation(-_avatar.transform.forward * 0.7f - _avatar.transform.up * 0.6f + _avatar.transform.right * 0.3f);
             _warnings.Add("シーンにライトがなかったので、正面から光を足しました。");
@@ -257,7 +257,7 @@ namespace S0iRu.AvatarLoopRecorder
         void CreateCamera()
         {
             Transform root = _avatar.transform;
-            _camera = new GameObject("AvatarLoopRecorder Camera").AddComponent<Camera>();
+            _camera = new GameObject("DuetAvatarRecorder Camera").AddComponent<Camera>();
             _camera.enabled = false;
             _camera.clearFlags = CameraClearFlags.SolidColor;
             _camera.nearClipPlane = 0.05f;

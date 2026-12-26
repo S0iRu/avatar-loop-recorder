@@ -2,7 +2,7 @@ using System;
 using System.Threading.Tasks;
 using UnityEngine;
 
-namespace S0iRu.AvatarLoopRecorder
+namespace S0iRu.DuetAvatarRecorder
 {
     /// <summary>
     /// 画素の計算だけを行うクラス。

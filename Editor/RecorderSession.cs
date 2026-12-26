@@ -4,16 +4,16 @@ using System.IO;
 using UnityEditor;
 using UnityEngine;
 
-namespace S0iRu.AvatarLoopRecorder
+namespace S0iRu.DuetAvatarRecorder
 {
     /// <summary>再生モードへの出入りを受け持つ。撮影の中身はRecorderRunner。</summary>
     [InitializeOnLoad]
     internal static class RecorderSession
     {
-        const string JobKey = "AvatarLoopRecorder.Job";
-        const string ResultKey = "AvatarLoopRecorder.Result";
-        const string ErrorKey = "AvatarLoopRecorder.Error";
-        const string WarningKey = "AvatarLoopRecorder.Warning";
+        const string JobKey = "DuetAvatarRecorder.Job";
+        const string ResultKey = "DuetAvatarRecorder.Result";
+        const string ErrorKey = "DuetAvatarRecorder.Error";
+        const string WarningKey = "DuetAvatarRecorder.Warning";
 
         static RecorderRunner _runner;
         static GameObject _avatar;
@@ -111,7 +111,7 @@ namespace S0iRu.AvatarLoopRecorder
             EditorApplication.delayCall += () =>
             {
                 if (files != "") Debug.Log("[アバター動画] 書き出しました\n" + files);
-                const string title = "Avatar Loop Recorder";
+                const string title = "Duet Avatar Recorder";
                 string message = error != "" ? "撮影に失敗しました。\n" + error : "できました。";
                 if (files == "") { EditorUtility.DisplayDialog(title, message, "閉じる"); return; }
                 string[] list = files.Split('\n');

@@ -4,7 +4,7 @@ using System.IO;
 using UnityEditor;
 using UnityEngine;
 
-namespace S0iRu.AvatarLoopRecorder
+namespace S0iRu.DuetAvatarRecorder
 {
     internal sealed class RecorderWindow : EditorWindow
     {
@@ -16,7 +16,8 @@ namespace S0iRu.AvatarLoopRecorder
         }
 
         static readonly string[] KindLabels = { "待機", "考え中", "返事中", "聞いている", "作業中", "確認待ち", "手を振る", "喜ぶ", "しょんぼり", "うとうと" };
-        const string FolderKey = "S0iRu.AvatarLoopRecorder.OutputFolder";
+        const string FolderKey = "S0iRu.DuetAvatarRecorder.OutputFolder";
+        const string OldFolderKey = "S0iRu.AvatarLoopRecorder.OutputFolder"; // 名前を変える前の版で選んだ保存先
 
         [SerializeField] GameObject avatar;
         [SerializeField] List<Item> items;
@@ -28,8 +29,8 @@ namespace S0iRu.AvatarLoopRecorder
         string _folder;
         Vector2 _scroll;
 
-        [MenuItem("Tools/S0iRu/Avatar Loop Recorder")]
-        static void Open() => GetWindow<RecorderWindow>("Avatar Loop Recorder").minSize = new Vector2(420, 360);
+        [MenuItem("Tools/S0iRu/Duet Avatar Recorder")]
+        static void Open() => GetWindow<RecorderWindow>("Duet Avatar Recorder").minSize = new Vector2(420, 360);
 
         void OnEnable()
         {
@@ -55,7 +56,7 @@ namespace S0iRu.AvatarLoopRecorder
                 hasGestures = true;
             }
             if (avatar == null) avatar = GuessAvatar();
-            _folder = EditorPrefs.GetString(FolderKey, DefaultFolder);
+            _folder = EditorPrefs.GetString(FolderKey, EditorPrefs.GetString(OldFolderKey, DefaultFolder));
         }
 
         /// <summary>初期の保存先。プロジェクトを重くしないよう、Unityの外（ユーザーのビデオフォルダー）にする。</summary>
@@ -65,7 +66,7 @@ namespace S0iRu.AvatarLoopRecorder
             {
                 string videos = Environment.GetFolderPath(Environment.SpecialFolder.MyVideos);
                 if (string.IsNullOrEmpty(videos)) videos = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-                return Path.Combine(videos, "Avatar Loop Recorder");
+                return Path.Combine(videos, "Duet Avatar Recorder");
             }
         }
 

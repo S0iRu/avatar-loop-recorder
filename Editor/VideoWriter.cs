@@ -4,7 +4,7 @@ using UnityEditor;
 using UnityEditor.Media;
 using UnityEngine;
 
-namespace S0iRu.AvatarLoopRecorder
+namespace S0iRu.DuetAvatarRecorder
 {
     /// <summary>透過WebM（VP8）を書き出す。Unityに入っているエンコーダーを使うので、追加のソフトはいらない。</summary>
     internal sealed class VideoWriter : IDisposable

@@ -1,14 +1,14 @@
-# Avatar Loop Recorder
+# Duet Avatar Recorder
 
 シーンに置いたアバターを、今のシェーダーのまま、背景が透明なループ動画（WebM）にする Unity エディター拡張です。
+Claude Duet に重ねるアバター動画を撮るために、個人が作った非公式のツールです。
 待機・考え中・返事中・聞いている・作業中・確認待ち・手を振る・喜ぶ・しょんぼり・うとうとの動きが入っているので、モーションを用意しなくても撮れます。
 
-> ベータ版です。先にプロジェクトのバックアップを取ってから使ってください。
+> まだ開発中です。先にプロジェクトのバックアップを取ってから使ってください。
 
 ## 導入
 
-VCC / ALCOM に次のリポジトリを追加し、プロジェクトに「Avatar Loop Recorder」を追加します。
-ベータ版なので、プレリリースパッケージを表示する設定にしてください。
+VCC / ALCOM に次のリポジトリを追加し、プロジェクトに「Duet Avatar Recorder」を追加します。
 
 ```
 https://s0iru.github.io/vpm-repos/index.json
@@ -16,11 +16,13 @@ https://s0iru.github.io/vpm-repos/index.json
 
 追加ページ: https://s0iru.github.io/vpm-repos/
 
+以前の名前「Avatar Loop Recorder」（`com.s0iru.avatar-loop-recorder`）を入れているプロジェクトでは、このパッケージを入れると古いほうが外れます。撮った動画と、選んだ保存先はそのまま残ります。
+
 対象は Unity 2022.3（Built-in）の VRChat アバタープロジェクトです。
 
 ## 使い方
 
-1. アバターを置いたシーンを開き、メニューの **Tools > S0iRu > Avatar Loop Recorder** を選ぶ。
+1. アバターを置いたシーンを開き、メニューの **Tools > S0iRu > Duet Avatar Recorder** を選ぶ。
 2. 「アバター」に、撮りたいアバターを Hierarchy からドラッグして入れる。
 3. **撮る** を押す。
 
@@ -28,7 +30,7 @@ https://s0iru.github.io/vpm-repos/index.json
 シーンにアバターが何体並んでいても、処理して撮るのは指定した 1 体だけです。
 
 動画は「保存先」に選んだフォルダーの中の `アバター名_日時` に入ります（`idle.webm`、`thinking.webm`、`talking.webm`、`listening.webm`、`working.webm`、`waiting.webm`、`wave.webm`、`happy.webm`、`sad.webm`、`sleepy.webm`）。
-初めは「ビデオ」フォルダーの中の `Avatar Loop Recorder` です。プロジェクトの外なら、どこでも選べます。
+初めは「ビデオ」フォルダーの中の `Duet Avatar Recorder` です。プロジェクトの外なら、どこでも選べます。
 
 「写す範囲」は、バストアップ・上半身・全身から選べます。
 

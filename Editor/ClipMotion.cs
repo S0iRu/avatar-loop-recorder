@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.Animations;
 using UnityEngine.Playables;
 
-namespace S0iRu.AvatarLoopRecorder
+namespace S0iRu.DuetAvatarRecorder
 {
     /// <summary>
     /// Humanoidのクリップを再生する。最初と最後の姿勢が合わないクリップは、
@@ -27,7 +27,7 @@ namespace S0iRu.AvatarLoopRecorder
             Length = still ? 1f : clip.length - _blend;
             Still = still;
 
-            _graph = PlayableGraph.Create("AvatarLoopRecorder");
+            _graph = PlayableGraph.Create("DuetAvatarRecorder");
             _graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
             _mixer = AnimationMixerPlayable.Create(_graph, 2);
             _tail = AnimationClipPlayable.Create(_graph, clip);

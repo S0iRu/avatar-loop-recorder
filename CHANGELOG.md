@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.1
+
+- 名前を「Avatar Loop Recorder」から「Duet Avatar Recorder」に変えた。パッケージの ID は `com.s0iru.duet-avatar-recorder`、メニューは **Tools > S0iRu > Duet Avatar Recorder**。
+- 初期の保存先を、「ビデオ」フォルダーの中の `Duet Avatar Recorder` に変えた。前の版で保存先を選んでいた場合は、それを引き継ぐ。
+
 ## 0.0.0-beta.7
 
 - 撮り終わったら、必ず完了のお知らせを出すようにした。保存先のフォルダーは、お知らせのボタンから開く。

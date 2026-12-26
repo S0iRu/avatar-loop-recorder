@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace S0iRu.AvatarLoopRecorder
+namespace S0iRu.DuetAvatarRecorder
 {
     internal enum MotionKind { Idle, Thinking, Talking, Listening, Working, Waiting, Wave, Happy, Sad, Sleepy }
 
